@@ -1,0 +1,459 @@
+/**
+ * Med Africa Dashboard — Styles
+ * RTL layout, Cairo font, brand color #1D9E75
+ */
+
+/* ===== Base ===== */
+.medafrica-wrap {
+    direction: rtl;
+    font-family: 'Cairo', sans-serif;
+    max-width: 1200px;
+    margin: 20px auto;
+    padding: 0 15px;
+}
+
+.medafrica-title {
+    font-family: 'Cairo', sans-serif;
+    font-weight: 700;
+    font-size: 24px;
+    color: #1D9E75;
+    margin-bottom: 20px;
+    border-bottom: 3px solid #1D9E75;
+    padding-bottom: 10px;
+}
+
+/* ===== Alert Banner ===== */
+.ma-alert-banner {
+    background: #FEE2E2;
+    color: #991B1B;
+    border: 1px solid #FCA5A5;
+    border-radius: 8px;
+    padding: 12px 20px;
+    margin-bottom: 20px;
+    font-weight: 600;
+    font-size: 14px;
+    text-align: center;
+}
+
+/* ===== KPI Cards ===== */
+.ma-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.ma-kpi-card {
+    background: #fff;
+    border: 1px solid #E5E7EB;
+    border-radius: 10px;
+    padding: 20px;
+    text-align: center;
+    transition: box-shadow 0.2s;
+}
+
+.ma-kpi-card:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.ma-kpi-label {
+    font-size: 14px;
+    color: #6B7280;
+    margin-bottom: 8px;
+    font-weight: 500;
+}
+
+.ma-kpi-value {
+    font-size: 28px;
+    font-weight: 500;
+    color: #1F2937;
+}
+
+.ma-kpi-open { color: #2563EB; }
+.ma-kpi-resolved { color: #16A34A; }
+.ma-kpi-urgent { color: #DC2626; }
+
+/* ===== Cards ===== */
+.ma-card {
+    background: #fff;
+    border: 1px solid #E5E7EB;
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 20px;
+}
+
+.ma-card h3 {
+    font-family: 'Cairo', sans-serif;
+    font-size: 16px;
+    font-weight: 600;
+    color: #374151;
+    margin: 0 0 16px 0;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #F3F4F6;
+}
+
+/* ===== Charts ===== */
+.ma-charts-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.ma-chart-card {
+    background: #fff;
+    border: 1px solid #E5E7EB;
+    border-radius: 10px;
+    padding: 20px;
+}
+
+.ma-chart-card h3 {
+    font-family: 'Cairo', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    color: #374151;
+    margin: 0 0 12px 0;
+}
+
+/* ===== Tables ===== */
+.ma-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.ma-table th {
+    background: #F9FAFB;
+    color: #374151;
+    font-weight: 600;
+    padding: 10px 12px;
+    text-align: right;
+    border-bottom: 2px solid #E5E7EB;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.ma-table th:hover {
+    background: #F3F4F6;
+}
+
+.ma-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid #F3F4F6;
+    color: #4B5563;
+}
+
+.ma-table tbody tr:hover {
+    background: #F9FAFB;
+}
+
+.ma-loading {
+    text-align: center;
+    color: #9CA3AF;
+    padding: 30px !important;
+}
+
+/* ===== Badges ===== */
+.ma-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* Status badges */
+.ma-badge-جديد { background: #DBEAFE; color: #1D4ED8; }
+.ma-badge-قيد_المعالجة { background: #FEF3C7; color: #92400E; }
+.ma-badge-في_الانتظار { background: #FEF3C7; color: #92400E; }
+.ma-badge-محلول { background: #D1FAE5; color: #065F46; }
+.ma-badge-مغلق { background: #F3F4F6; color: #6B7280; }
+
+/* Priority badges */
+.ma-priority-عاجل { background: #FEE2E2; color: #991B1B; }
+.ma-priority-مهم { background: #FEF9C3; color: #854D0E; }
+.ma-priority-عادي { background: #F3F4F6; color: #6B7280; }
+
+/* ===== Filter Bar ===== */
+.ma-filter-bar {
+    padding: 16px 20px;
+}
+
+.ma-filter-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+}
+
+/* ===== Inputs & Selects ===== */
+.ma-input,
+.ma-select {
+    font-family: 'Cairo', sans-serif;
+    font-size: 13px;
+    padding: 8px 12px;
+    border: 1px solid #D1D5DB;
+    border-radius: 6px;
+    background: #fff;
+    color: #374151;
+    direction: rtl;
+}
+
+.ma-input:focus,
+.ma-select:focus {
+    outline: none;
+    border-color: #1D9E75;
+    box-shadow: 0 0 0 3px rgba(29, 158, 117, 0.1);
+}
+
+.ma-input-sm { width: 120px; }
+.ma-input-full { width: 100%; }
+
+/* Status dropdown in table */
+.ma-status-select {
+    font-family: 'Cairo', sans-serif;
+    font-size: 12px;
+    padding: 4px 8px;
+    border: 1px solid #D1D5DB;
+    border-radius: 6px;
+    background: #fff;
+    direction: rtl;
+}
+
+/* ===== Buttons ===== */
+.ma-btn {
+    font-family: 'Cairo', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 16px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+}
+
+.ma-btn-primary {
+    background: #1D9E75;
+    color: #fff;
+}
+
+.ma-btn-primary:hover {
+    background: #178A66;
+}
+
+.ma-btn-secondary {
+    background: #F3F4F6;
+    color: #374151;
+    border: 1px solid #D1D5DB;
+}
+
+.ma-btn-secondary:hover {
+    background: #E5E7EB;
+}
+
+.ma-btn-sm {
+    font-size: 12px;
+    padding: 6px 12px;
+}
+
+.ma-btn-lg {
+    font-size: 15px;
+    padding: 12px 32px;
+}
+
+.ma-btn-view {
+    background: #EFF6FF;
+    color: #2563EB;
+    font-size: 12px;
+    padding: 4px 10px;
+    border: 1px solid #BFDBFE;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.ma-btn-view:hover {
+    background: #DBEAFE;
+}
+
+.ma-btn-test {
+    background: #F0FDF4;
+    color: #166534;
+    border: 1px solid #BBF7D0;
+}
+
+.ma-btn-test:hover {
+    background: #DCFCE7;
+}
+
+/* ===== Pagination ===== */
+.ma-pagination {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 16px;
+    direction: ltr;
+}
+
+.ma-page-btn {
+    font-family: 'Cairo', sans-serif;
+    padding: 6px 12px;
+    border: 1px solid #D1D5DB;
+    border-radius: 6px;
+    background: #fff;
+    color: #374151;
+    cursor: pointer;
+    font-size: 13px;
+}
+
+.ma-page-btn:hover {
+    background: #F3F4F6;
+}
+
+.ma-page-btn.active {
+    background: #1D9E75;
+    color: #fff;
+    border-color: #1D9E75;
+}
+
+/* ===== Modal ===== */
+.ma-modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 100000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.ma-modal {
+    background: #fff;
+    border-radius: 12px;
+    width: 90%;
+    max-width: 600px;
+    max-height: 80vh;
+    overflow-y: auto;
+    direction: rtl;
+}
+
+.ma-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 20px;
+    border-bottom: 1px solid #E5E7EB;
+}
+
+.ma-modal-header h2 {
+    font-family: 'Cairo', sans-serif;
+    font-size: 18px;
+    font-weight: 600;
+    color: #1D9E75;
+    margin: 0;
+}
+
+.ma-modal-close {
+    background: none;
+    border: none;
+    font-size: 24px;
+    color: #9CA3AF;
+    cursor: pointer;
+    padding: 0;
+    line-height: 1;
+}
+
+.ma-modal-close:hover {
+    color: #374151;
+}
+
+.ma-modal-body {
+    padding: 20px;
+}
+
+.ma-detail-row {
+    display: flex;
+    padding: 10px 0;
+    border-bottom: 1px solid #F3F4F6;
+}
+
+.ma-detail-label {
+    font-weight: 600;
+    color: #374151;
+    width: 130px;
+    flex-shrink: 0;
+}
+
+.ma-detail-value {
+    color: #4B5563;
+    flex: 1;
+}
+
+/* ===== Forms ===== */
+.ma-form-group {
+    margin-bottom: 16px;
+}
+
+.ma-form-group label {
+    display: block;
+    font-weight: 600;
+    color: #374151;
+    margin-bottom: 6px;
+    font-size: 14px;
+}
+
+/* ===== Notices ===== */
+.ma-notice {
+    padding: 12px 20px;
+    border-radius: 8px;
+    margin-bottom: 16px;
+    font-weight: 500;
+}
+
+.ma-notice-success {
+    background: #D1FAE5;
+    color: #065F46;
+    border: 1px solid #6EE7B7;
+}
+
+.ma-test-result {
+    margin-right: 10px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.ma-test-success { color: #16A34A; }
+.ma-test-fail { color: #DC2626; }
+
+/* ===== Responsive ===== */
+@media (max-width: 782px) {
+    .ma-kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .ma-charts-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .ma-filter-row {
+        flex-direction: column;
+    }
+
+    .ma-input,
+    .ma-select {
+        width: 100%;
+    }
+
+    .ma-input-sm {
+        width: 100%;
+    }
+
+    .ma-modal {
+        width: 95%;
+        margin: 10px;
+    }
+}

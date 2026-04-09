@@ -1,0 +1,418 @@
+{
+  "name": "Med Africa WhatsApp Complaint System",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "whatsapp-webhook",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "node-webhook",
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1.1,
+      "position": [220, 300],
+      "webhookId": "whatsapp-webhook"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: 'ok' }) }}",
+        "options": {}
+      },
+      "id": "node-respond-ok",
+      "name": "Respond 200 OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [440, 160]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Handle GET requests for Meta webhook verification\nconst query = $input.first().json.query || {};\nif (query['hub.verify_token'] && query['hub.mode'] === 'subscribe') {\n  if (query['hub.verify_token'] === $env.META_VERIFY_TOKEN) {\n    return [{ json: { challenge: query['hub.challenge'] } }];\n  }\n  return [];\n}\n\n// Handle POST — Extract message from Meta Cloud API payload\nconst body = $input.first().json.body || $input.first().json;\nconst entry = body.entry?.[0];\nconst change = entry?.changes?.[0]?.value;\nconst msg = change?.messages?.[0];\n\nif (!msg || msg.type !== 'text') {\n  return [];\n}\n\nreturn [{\n  json: {\n    phone: msg.from,\n    text: msg.text.body.trim(),\n    timestamp: msg.timestamp,\n    name: change.contacts?.[0]?.profile?.name || ''\n  }\n}];"
+      },
+      "id": "node-extract",
+      "name": "Extract Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const sessions = $workflow.staticData.sessions || {};\nconst phone = $input.first().json.phone;\nconst userText = $input.first().json.text;\nconst contactName = $input.first().json.name;\n\nif (!sessions[phone]) {\n  sessions[phone] = {\n    state: 'new',\n    data: { phone },\n    history: [],\n    lastActivity: Date.now()\n  };\n}\n\n// Expire sessions older than 30 minutes\nif (Date.now() - sessions[phone].lastActivity > 1800000) {\n  sessions[phone] = {\n    state: 'new',\n    data: { phone },\n    history: [],\n    lastActivity: Date.now()\n  };\n}\n\nsessions[phone].lastActivity = Date.now();\n$workflow.staticData.sessions = sessions;\n\nconst session = sessions[phone];\n\nreturn [{\n  json: {\n    phone: phone,\n    userText: userText,\n    contactName: contactName,\n    state: session.state,\n    data: session.data,\n    history: session.history\n  }\n}];"
+      },
+      "id": "node-load-session",
+      "name": "Load Session",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [660, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.OPENROUTER_API_KEY }}"
+            },
+            {
+              "name": "HTTP-Referer",
+              "value": "https://medafrica.ma"
+            },
+            {
+              "name": "X-Title",
+              "value": "Med Africa Bot"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  model: 'anthropic/claude-3.5-sonnet',\n  max_tokens: 500,\n  messages: [\n    {\n      role: 'system',\n      content: 'أنت وكيل دعم عملاء لشركة Med Africa، متخصصة في توصيل منتجات Temu للمغرب.\\n\\nقواعد الأسلوب:\\n- تكلم بالدارجة المغربية دائماً بأسلوب محترم ودافئ\\n- استخدم: واش، بغيت، غادي، ديال، مزيان، عافاك\\n- إذا كتب العميل بالفرنسية أو الفصحى، رد بنفس اللغة\\n- كن موجزاً — جملتان أو ثلاثة فقط\\n\\nمراحل جمع البيانات بالترتيب:\\n1. new → اسأل عن الاسم الكامل\\n2. waiting_name → احفظ الاسم، اسأل عن اللقب\\n3. waiting_lastname → احفظ اللقب، اسأل عن المدينة\\n4. waiting_city → احفظ المدينة، اسأل عن رقم التتبع\\n5. waiting_tracking → احفظ رقم التتبع، اسأل: شنو المشكل أو الاستفسار؟\\n6. waiting_issue → صنف وأنهِ المحادثة\\n\\nالحالة الحالية للمحادثة: ' + $json.state + '\\nبيانات مجموعة حتى الآن: ' + JSON.stringify($json.data) + '\\n\\nأرجع JSON فقط بهذا الشكل:\\n{\\n  \"reply\": \"نص الرد للعميل\",\\n  \"next_state\": \"waiting_name|waiting_lastname|waiting_city|waiting_tracking|waiting_issue|completed\",\\n  \"extracted\": { \"field\": \"value\" },\\n  \"type\": \"شكوى|استفسار\",\\n  \"category\": \"تأخير|ضياع|تلف|منتج_خطأ|تتبع|إرجاع|توصيل|عام\",\\n  \"priority\": \"عاجل|مهم|عادي\",\\n  \"summary\": \"ملخص قصير\"\\n}'\n    },\n    ...$json.history.map(h => ({ role: h.role, content: h.content })),\n    {\n      role: 'user',\n      content: $json.userText\n    }\n  ]\n}) }}",
+        "options": {}
+      },
+      "id": "node-claude-ai",
+      "name": "Claude AI via OpenRouter",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [880, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\nconst prevData = $('Load Session').first().json;\nconst phone = prevData.phone;\nconst userText = prevData.userText;\n\n// Parse Claude's response\nlet aiContent = input.choices?.[0]?.message?.content || '';\n\n// Try to extract JSON from the response\nlet parsed;\ntry {\n  // Remove markdown code blocks if present\n  aiContent = aiContent.replace(/```json\\n?/g, '').replace(/```\\n?/g, '').trim();\n  parsed = JSON.parse(aiContent);\n} catch (e) {\n  // If JSON parsing fails, treat the whole response as a reply\n  parsed = {\n    reply: aiContent,\n    next_state: prevData.state,\n    extracted: {},\n    type: '',\n    category: '',\n    priority: 'عادي',\n    summary: ''\n  };\n}\n\n// Update session in staticData\nconst sessions = $workflow.staticData.sessions || {};\nif (sessions[phone]) {\n  // Update state\n  sessions[phone].state = parsed.next_state || prevData.state;\n  \n  // Merge extracted data\n  if (parsed.extracted) {\n    sessions[phone].data = { ...sessions[phone].data, ...parsed.extracted };\n  }\n  \n  // Add to history\n  sessions[phone].history.push(\n    { role: 'user', content: userText },\n    { role: 'assistant', content: aiContent }\n  );\n  \n  // Keep history manageable (last 20 messages)\n  if (sessions[phone].history.length > 20) {\n    sessions[phone].history = sessions[phone].history.slice(-20);\n  }\n  \n  $workflow.staticData.sessions = sessions;\n}\n\nreturn [{\n  json: {\n    phone: phone,\n    reply: parsed.reply || aiContent,\n    next_state: parsed.next_state || prevData.state,\n    data: sessions[phone]?.data || prevData.data,\n    type: parsed.type || '',\n    category: parsed.category || '',\n    priority: parsed.priority || 'عادي',\n    summary: parsed.summary || ''\n  }\n}];"
+      },
+      "id": "node-parse-ai",
+      "name": "Parse AI Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1100, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/{{ $env.META_PHONE_NUMBER_ID }}/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.META_ACCESS_TOKEN }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  messaging_product: 'whatsapp',\n  to: $json.phone,\n  type: 'text',\n  text: { body: $json.reply }\n}) }}",
+        "options": {}
+      },
+      "id": "node-send-reply",
+      "name": "Send WhatsApp Reply",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [1320, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "condition-completed",
+              "leftValue": "={{ $('Parse AI Response').first().json.next_state }}",
+              "rightValue": "completed",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "node-if-completed",
+      "name": "Is Completed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1540, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $('Parse AI Response').first().json;\nconst date = new Date();\nconst year = date.getFullYear();\nconst count = ($workflow.staticData.ticketCount || 0) + 1;\n$workflow.staticData.ticketCount = count;\nconst ticketId = `MA-${year}-${String(count).padStart(4, '0')}`;\n\nreturn [{\n  json: {\n    ...input,\n    ticketId: ticketId\n  }\n}];"
+      },
+      "id": "node-ticket-id",
+      "name": "Generate Ticket ID",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1760, 200]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://sheets.googleapis.com/v4/spreadsheets/{{ $env.GOOGLE_SHEETS_ID }}/values/%D8%A7%D9%84%D8%B4%D9%83%D8%A7%D9%88%D9%8A:append?valueInputOption=USER_ENTERED&key={{ $env.GOOGLE_SHEETS_API_KEY }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  values: [[\n    $json.ticketId,\n    new Date().toLocaleDateString('ar-MA'),\n    new Date().toLocaleTimeString('ar-MA'),\n    $json.data.name || '',\n    $json.data.lastname || '',\n    $json.data.city || '',\n    $json.phone,\n    $json.data.tracking || '',\n    $json.type || '',\n    $json.category || '',\n    $json.priority || 'عادي',\n    'جديد',\n    $json.summary || '',\n    '—',\n    '—'\n  ]]\n}) }}",
+        "options": {}
+      },
+      "id": "node-save-sheets",
+      "name": "Save to Google Sheets",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [1980, 200]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/{{ $env.META_PHONE_NUMBER_ID }}/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.META_ACCESS_TOKEN }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  messaging_product: 'whatsapp',\n  to: $('Parse AI Response').first().json.phone,\n  type: 'text',\n  text: {\n    body: 'شكراً ' + ($('Parse AI Response').first().json.data.name || '') + '! تذكرتك هي ' + $json.ticketId + '.\\nغادي نتواصلو معاك خلال 24 ساعة. عافاك لا تتردد تراسلنا.'\n  }\n}) }}",
+        "options": {}
+      },
+      "id": "node-send-confirmation",
+      "name": "Send Ticket Confirmation",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [2200, 200]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "condition-urgent",
+              "leftValue": "={{ $('Parse AI Response').first().json.priority }}",
+              "rightValue": "عاجل",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "node-if-urgent",
+      "name": "Is Urgent?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [2420, 200]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/{{ $env.META_PHONE_NUMBER_ID }}/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.META_ACCESS_TOKEN }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  messaging_product: 'whatsapp',\n  to: $env.MANAGER_WHATSAPP_NUMBER,\n  type: 'text',\n  text: {\n    body: '🚨 تنبيه عاجل — ' + $('Generate Ticket ID').first().json.ticketId + '\\nالعميل: ' + ($('Parse AI Response').first().json.data.name || '') + ' — ' + ($('Parse AI Response').first().json.data.city || '') + '\\nالمشكلة: ' + ($('Parse AI Response').first().json.category || '') + '\\n' + ($('Parse AI Response').first().json.summary || '')\n  }\n}) }}",
+        "options": {}
+      },
+      "id": "node-alert-manager",
+      "name": "Alert Manager",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [2640, 100]
+    }
+  ],
+  "connections": {
+    "Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Respond 200 OK",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Extract Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Message": {
+      "main": [
+        [
+          {
+            "node": "Load Session",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Session": {
+      "main": [
+        [
+          {
+            "node": "Claude AI via OpenRouter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude AI via OpenRouter": {
+      "main": [
+        [
+          {
+            "node": "Parse AI Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse AI Response": {
+      "main": [
+        [
+          {
+            "node": "Send WhatsApp Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send WhatsApp Reply": {
+      "main": [
+        [
+          {
+            "node": "Is Completed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Completed?": {
+      "main": [
+        [
+          {
+            "node": "Generate Ticket ID",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Generate Ticket ID": {
+      "main": [
+        [
+          {
+            "node": "Save to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save to Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Send Ticket Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Ticket Confirmation": {
+      "main": [
+        [
+          {
+            "node": "Is Urgent?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Urgent?": {
+      "main": [
+        [
+          {
+            "node": "Alert Manager",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [
+    {
+      "name": "Med Africa",
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z"
+    }
+  ],
+  "triggerCount": 1,
+  "updatedAt": "2024-01-01T00:00:00.000Z",
+  "versionId": "1"
+}
